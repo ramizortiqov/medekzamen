@@ -27,7 +27,7 @@ export default async function TestSection({
 
   const items = (await getMaterials(`summary${course}.${section}`, admin ? null : course, grp, fac))
     .filter((m) => /\.txt$/i.test(m.file_name ?? ""))
-    .map((m) => ({ id: m.id, title: (m.file_name ?? "Тест").replace(/\.txt$/i, "") }));
+    .map((m) => ({ id: m.id, title: (m.file_name ?? "Тест").replace(/\.txt$/i, ""), canSend: !!m.file_id }));
 
   return (
     <>

@@ -1,10 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { IconDownload, IconSend, IconShare } from "./icons";
+import { useFileActions } from "./useFileActions";
 
 /** Шторка «Ассистент»: режим (тест / карточки) и количество вопросов. */
-export default function StartSheet({ id, title, onClose }: { id: number; title: string; onClose: () => void }) {
+export default function StartSheet({ id, title, canSend = true, onClose }: { id: number; title: string; canSend?: boolean; onClose: () => void }) {
   const router = useRouter();
+  const { download, send, share, toastEl } = useFileActions(id, title, canSend);
   const [mode, setMode] = useState<"test" | "cards">("test");
   const go = (n: string) => router.push(`/${mode === "test" ? "test" : "cards"}/${id}?n=${n}`);
 
@@ -50,7 +53,13 @@ export default function StartSheet({ id, title, onClose }: { id: number; title: 
             </button>
           ))}
         </div>
-        <button className="btn ghost" style={{ width: "100%", marginTop: 12 }} onClick={onClose}>Отмена</button>
+        <div style={{ display: "grid", gridTemplateColumns: canSend ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 14 }}>
+          <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={download}><IconDownload />Скачать</button>
+          {canSend && <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={send}><IconSend />В чат</button>}
+          <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={share}><IconShare />Поделиться</button>
+        </div>
+        <button className="btn ghost" style={{ width: "100%", marginTop: 10 }} onClick={onClose}>Закрыть</button>
+        {toastEl}
       </div>
     </div>
   );

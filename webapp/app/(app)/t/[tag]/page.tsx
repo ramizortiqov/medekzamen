@@ -31,7 +31,7 @@ export default async function TagPage({
     kind === "materials"
       ? `/materials?type=${sp.t ?? "lecture"}&course=${course}${admin && sp.g ? `&g=${sp.g}` : ""}`
       : kind === "summary"
-        ? admin ? `/summary?f=${sp.f ?? ""}&g=${sp.g ?? ""}` : `/summary?course=${course}`
+        ? "/tests"
         : `/exam?course=${course}${admin ? `&f=${sp.f ?? ""}&g=${sp.g ?? ""}` : ""}`;
 
   return (
@@ -46,7 +46,7 @@ export default async function TagPage({
       {items.length === 0 ? (
         <div className="empty"><div className="big">📭</div>Для ваших параметров материалов пока нет</div>
       ) : (
-        items.map((m) => <MaterialCard key={m.id} m={m} test={kind === "summary"} />)
+        items.map((m) => <MaterialCard key={m.id} m={m} />)
       )}
     </>
   );

@@ -3,7 +3,7 @@ import { useState } from "react";
 import AssistantIcon from "./AssistantIcon";
 import StartSheet from "./StartSheet";
 
-export type TestItem = { id: number; title: string };
+export type TestItem = { id: number; title: string; canSend: boolean };
 
 export default function TestPicker({ items }: { items: TestItem[] }) {
   const [open, setOpen] = useState<TestItem | null>(null);
@@ -21,7 +21,7 @@ export default function TestPicker({ items }: { items: TestItem[] }) {
           <span style={{ color: "var(--muted)", fontSize: 22 }}>›</span>
         </button>
       ))}
-      {open && <StartSheet id={open.id} title={open.title} onClose={() => setOpen(null)} />}
+      {open && <StartSheet id={open.id} title={open.title} canSend={open.canSend} onClose={() => setOpen(null)} />}
     </>
   );
 }

@@ -12,7 +12,6 @@ export default async function Home() {
     { href: "/materials?type=lecture", i: "📖", t: "Лекции", s: "Лекции + темплан" },
     { href: "/materials?type=practice", i: "🔬", t: "Практика", s: "Практические занятия" },
     { href: "/materials?type=video", i: "🎥", t: "Видео", s: "Видеоматериалы" },
-    ...(u.course <= MAX_COURSE_FOR_SUMMARY || isAdmin(u.user_id) ? [{ href: "/summary", i: "📋", t: "Итог", s: "Итоговые разделы" }] : []),
     { href: "/me", i: "👤", t: "Профиль", s: "Данные и выход" },
   ];
   return (
