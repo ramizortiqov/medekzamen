@@ -35,7 +35,8 @@ export const getUser = cache(async (userId: number): Promise<User | null> => {
       WHERE u.user_id = $1`,
     [userId],
   );
-  return rows[0] ?? null;
+  // BIGINT приходит строкой — приводим к числу (иначе проверка админа не сработает).
+  return rows[0] ? { ...rows[0], user_id: Number(rows[0].user_id) } : null;
 });
 
 /** Предметы раздела: из drive_subjects, а если пусто — встроенный список (как в боте). */
@@ -60,7 +61,7 @@ export async function getSubjects(
 /** Материалы тега с теми же правилами видимости, что и в боте. */
 export async function getMaterials(
   tag: string,
-  course: number,
+  course: number | null,
   group: string,
   faculty: string | null,
 ): Promise<Material[]> {
@@ -74,7 +75,7 @@ export async function getMaterials(
   });
   return all.filter(
     (m) =>
-      (m.course === null || m.course === course) &&
+      (course === null || m.course === null || m.course === course) &&
       (m.group_lang === null || m.group_lang === group) &&
       (faculty === null || m.faculty === null || m.faculty === faculty),
   );

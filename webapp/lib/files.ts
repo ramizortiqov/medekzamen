@@ -1,8 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Material, User } from "./data";
+import { isAdmin } from "./admin";
 
 /** Те же ограничения, что и в боте: группа, факультет, курс. */
 export function canAccess(user: User, m: Material): boolean {
+  if (isAdmin(user.user_id)) return true;
   if (m.group_lang && m.group_lang !== user.group_lang) return false;
   if (m.faculty && user.faculty && m.faculty !== user.faculty) return false;
   if (m.course && m.course > user.course) return false;
