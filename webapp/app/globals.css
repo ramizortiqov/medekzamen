@@ -89,8 +89,8 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: 
 .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
 /* Material */
-.mat { background: var(--surface); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); margin-bottom: 12px; overflow: hidden; }
-.mat .head { display: flex; gap: 12px; align-items: center; }
+.mat { background: var(--surface); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); margin-bottom: 12px; position: relative; }
+.mat .head { display: flex; gap: 12px; align-items: center; padding-right: 36px; }
 .mat .ico { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--accent-soft); display: grid; place-items: center; font-size: 22px; }
 .mat img, .mat video { width: 100%; border-radius: 14px; margin-top: 12px; background: #000; display: block; }
 .mat audio { width: 100%; margin-top: 12px; }

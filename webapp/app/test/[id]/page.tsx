@@ -1,11 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
-import { getMaterial } from "@/lib/data";
-import { canAccess } from "@/lib/files";
-import { cached } from "@/lib/db";
-import { fetchBytes } from "@/lib/filefetch";
-import { decodeText, parseTest, pick } from "@/lib/testparser";
+import { loadQuestions, parseCount } from "@/lib/testload";
+import { pick } from "@/lib/testparser";
 import TestRunner from "@/components/TestRunner";
 
 export const dynamic = "force-dynamic";
@@ -20,20 +17,15 @@ export default async function TestPage({
 }) {
   const u = await requireUser();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const m = await getMaterial(Number(id));
-  if (!m || !canAccess(u, m)) notFound();
+  const data = await loadQuestions(Number(id), u);
+  if (!data) notFound();
+  const { title, all } = data;
 
-  const all = await cached(`test:${m.id}`, 10 * 60_000, async () => {
-    const bytes = await fetchBytes(m);
-    return bytes ? parseTest(decodeText(bytes)) : null;
-  });
-
-  const title = (m.file_name ?? "Тест").replace(/\.txt$/i, "");
   if (!all || all.length === 0) {
     return (
       <main className="shell">
         <div className="page-head">
-          <Link href="/summary" className="back">‹</Link>
+          <Link href="/tests" className="back">‹</Link>
           <h1 style={{ fontSize: 22 }}>{title}</h1>
         </div>
         <div className="empty">
@@ -43,9 +35,7 @@ export default async function TestPage({
       </main>
     );
   }
-
-  const n = sp.n === "all" ? 0 : Math.min(Math.max(Number(sp.n) || 10, 1), all.length);
-  const questions = pick(all, n);
+  const questions = pick(all, parseCount(sp.n, all.length));
   return (
     <main className="shell" style={{ paddingBottom: 120 }}>
       <TestRunner title={title} total={all.length} questions={questions} />

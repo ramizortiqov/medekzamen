@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 import { isAdmin } from "@/lib/admin";
 import { FACULTIES, GROUPS, MAX_COURSE_FOR_SUMMARY } from "@/lib/catalog";
 
-export const metadata: Metadata = { title: "Тестирование" };
+export const metadata: Metadata = { title: "Ассистент" };
 
 export default async function Tests({ searchParams }: { searchParams: Promise<{ f?: string; g?: string }> }) {
   const u = await requireUser();
@@ -15,8 +15,8 @@ export default async function Tests({ searchParams }: { searchParams: Promise<{ 
   if (!admin && u.course > MAX_COURSE_FOR_SUMMARY) {
     return (
       <>
-        <h1>Тестирование</h1>
-        <div className="empty"><div className="big">🎓</div>Тесты доступны для 1–{MAX_COURSE_FOR_SUMMARY} курсов.</div>
+        <h1>Ассистент</h1>
+        <div className="empty"><div className="big">🎓</div>Ассистент доступен для 1–{MAX_COURSE_FOR_SUMMARY} курсов.</div>
       </>
     );
   }
@@ -28,7 +28,7 @@ export default async function Tests({ searchParams }: { searchParams: Promise<{ 
     <>
       <div className="page-head">
         <div>
-          <h1>Тестирование</h1>
+          <h1>Ассистент</h1>
           <div className="sub">{admin ? "👑 Выберите курс" : "Шаг 1 · выберите курс"}</div>
         </div>
       </div>

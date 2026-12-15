@@ -5,13 +5,13 @@ import { FACULTIES, GROUPS, MAX_COURSE_FOR_SUMMARY } from "@/lib/catalog";
 
 export default async function Home() {
   const u = await requireUser();
-  const name = (u.full_name ?? "").split(" ")[0] || "студент";
+  const name = (u.full_name ?? "").split(/\s+/).find((w) => /\p{L}/u.test(w)) || "студент";
   const cards = [
     { href: "/exam", i: "📚", t: "Экзамены", s: "Вопросы и билеты" },
     { href: "/materials?type=lecture", i: "📖", t: "Лекции", s: "Лекции + темплан" },
     { href: "/materials?type=practice", i: "🔬", t: "Практика", s: "Практические занятия" },
     { href: "/materials?type=video", i: "🎥", t: "Видео", s: "Видеоматериалы" },
-    ...(u.course <= MAX_COURSE_FOR_SUMMARY ? [{ href: "/summary", i: "📋", t: "Итог", s: "Итоговые разделы" }] : []),
+    ...(u.course <= MAX_COURSE_FOR_SUMMARY || isAdmin(u.user_id) ? [{ href: "/summary", i: "📋", t: "Итог", s: "Итоговые разделы" }] : []),
     { href: "/me", i: "👤", t: "Профиль", s: "Данные и выход" },
   ];
   return (
@@ -34,10 +34,10 @@ export default async function Home() {
             background: "var(--surface)", boxShadow: "var(--shadow)", border: "1.5px solid var(--accent)",
           }}
         >
-          <span style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", fontSize: 28, flex: "none", background: "linear-gradient(135deg,var(--ok),#2dd4a7)" }}>🧪</span>
+          <span style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", fontSize: 28, flex: "none", background: "linear-gradient(135deg,var(--ok),#2dd4a7)" }}>🧠</span>
           <span style={{ flex: 1 }}>
-            <span style={{ display: "block", fontWeight: 750, fontSize: 18 }}>Тестирование</span>
-            <span style={{ display: "block", color: "var(--muted)", fontSize: 13 }}>10, 25, 50 или все вопросы · результат и процент</span>
+            <span style={{ display: "block", fontWeight: 750, fontSize: 18 }}>Ассистент</span>
+            <span style={{ display: "block", color: "var(--muted)", fontSize: 13 }}>Тесты и карточки по итогам · результат и процент</span>
           </span>
           <span style={{ fontSize: 22, color: "var(--accent)" }}>›</span>
         </Link>

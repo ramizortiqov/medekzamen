@@ -37,7 +37,7 @@ export default function MaterialCard({ m, test = false }: { m: Material; test?: 
         <span className="ico">{ICONS[m.type] ?? "📄"}</span>
         <div className="body" style={{ minWidth: 0 }}>
           <div className="t" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{title}</div>
-          {caption && caption !== title && (
+          {caption && caption.replace(/^[^\p{L}\p{N}]+/u, "") !== title.replace(/^[^\p{L}\p{N}]+/u, "") && (
             <div className="s" style={{ color: "var(--muted)", fontSize: 13 }}>{caption.slice(0, 140)}</div>
           )}
         </div>
