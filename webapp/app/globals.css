@@ -125,3 +125,18 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: 
 .login .logo { width: 84px; height: 84px; border-radius: 26px; margin: 0 auto 20px; display: grid; place-items: center; font-size: 42px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 16px 40px rgba(59,108,255,.4); }
 .login p { color: var(--muted); max-width: 320px; margin: 10px auto 24px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Отклик на нажатие */
+a, button, .card, .row { transition: transform .12s ease, opacity .12s ease, background-color .12s ease, filter .12s ease; }
+a:active, button:not(:disabled):active { opacity: .68; transform: scale(.97); }
+.btn:not(:disabled):active { filter: brightness(.82); opacity: 1; }
+.card:active, .row:active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); opacity: 1; }
+.nav a:active { background: var(--accent-soft); opacity: 1; transform: scale(.94); }
+.seg a:active, .seg button:active { background: var(--accent-soft); opacity: 1; }
+button:disabled { opacity: .55; cursor: progress; }
+.card .ico { color: var(--accent); }
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.navbar-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 100; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent)); background-size: 200% 100%; transform-origin: left; animation: nbgrow 6s cubic-bezier(.1,.8,.2,1) forwards, nbshift 1s linear infinite; }
+@keyframes nbgrow { from { transform: scaleX(.05); } to { transform: scaleX(.92); } }
+@keyframes nbshift { to { background-position: -200% 0; } }

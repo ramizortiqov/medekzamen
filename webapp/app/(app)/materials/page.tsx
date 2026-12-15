@@ -5,6 +5,7 @@ import CourseTabs from "@/components/CourseTabs";
 import { requireUser } from "@/lib/session";
 import { isAdmin } from "@/lib/admin";
 import { getSubjects } from "@/lib/data";
+import { IconBook, IconFlask, IconVideo } from "@/components/icons";
 import { GROUPS, MATERIAL_TYPES, splitEmoji } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Материалы" };
@@ -46,7 +47,7 @@ export default async function Materials({
       <div className="seg">
         {Object.entries(MATERIAL_TYPES).map(([k, v]) => (
           <Link key={k} href={`/materials?type=${k}&course=${course}${adm}`} className={k === type ? "on" : ""} replace>
-            {v.icon} {v.title.split(" ")[0]}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{k === "lecture" ? <IconBook size={16} /> : k === "practice" ? <IconFlask size={16} /> : <IconVideo size={16} />}{v.title.split(" ")[0]}</span>
           </Link>
         ))}
       </div>

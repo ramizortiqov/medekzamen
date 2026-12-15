@@ -7,7 +7,7 @@ import { useFileActions } from "./useFileActions";
 /** Шторка «Ассистент»: режим (тест / карточки) и количество вопросов. */
 export default function StartSheet({ id, title, canSend = true, onClose }: { id: number; title: string; canSend?: boolean; onClose: () => void }) {
   const router = useRouter();
-  const { download, send, share, toastEl } = useFileActions(id, title, canSend);
+  const { download, send, share, toastEl, busy } = useFileActions(id, title, canSend);
   const [mode, setMode] = useState<"test" | "cards">("test");
   const go = (n: string) => router.push(`/${mode === "test" ? "test" : "cards"}/${id}?n=${n}`);
 
@@ -54,9 +54,9 @@ export default function StartSheet({ id, title, canSend = true, onClose }: { id:
           ))}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: canSend ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 14 }}>
-          <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={download}><IconDownload />Скачать</button>
-          {canSend && <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={send}><IconSend />В чат</button>}
-          <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={share}><IconShare />Поделиться</button>
+          <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={download} disabled={!!busy}>{busy === "download" ? <span className="spin" /> : <IconDownload />}Скачать</button>
+          {canSend && <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={send} disabled={!!busy}>{busy === "send" ? <span className="spin" /> : <IconSend />}В чат</button>}
+          <button className="btn ghost" style={{ flexDirection: "column", gap: 4, padding: "10px 4px", fontSize: 12 }} onClick={share} disabled={!!busy}>{busy === "share" ? <span className="spin" /> : <IconShare />}Поделиться</button>
         </div>
         <button className="btn ghost" style={{ width: "100%", marginTop: 10 }} onClick={onClose}>Закрыть</button>
         {toastEl}

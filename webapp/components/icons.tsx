@@ -11,3 +11,16 @@ export const IconHome = ({ size = 24 }: { size?: number }) => (
 export const IconUser = ({ size = 24 }: { size?: number }) => (
   <svg {...N(size)} aria-hidden="true"><circle cx="12" cy="8" r="4.2" /><path d="M4.2 20.6c.6-3.9 3.7-6.2 7.8-6.2s7.2 2.3 7.8 6.2" /></svg>
 );
+
+export const IconExam = ({ size = 24 }: { size?: number }) => (
+  <svg {...N(size)} aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5Z" /><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" /><path d="M22 9v6" /></svg>
+);
+export const IconBook = ({ size = 24 }: { size?: number }) => (
+  <svg {...N(size)} aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 3 4.5V18c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2V4.5c-5 0-7.5.5-9 2Z" /><path d="M12 6.5V20" /></svg>
+);
+export const IconFlask = ({ size = 24 }: { size?: number }) => (
+  <svg {...N(size)} aria-hidden="true"><path d="M9 3h6" /><path d="M10 3v6L4.6 18.2A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.8L14 9V3" /><path d="M7.5 15h9" /></svg>
+);
+export const IconVideo = ({ size = 24 }: { size?: number }) => (
+  <svg {...N(size)} aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5" /><path d="m16 10.5 5-3v9l-5-3" /></svg>
+);

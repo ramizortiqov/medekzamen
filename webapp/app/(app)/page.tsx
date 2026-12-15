@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import AssistantIcon from "@/components/AssistantIcon";
+import { IconBook, IconExam, IconFlask, IconUser, IconVideo } from "@/components/icons";
 import { isAdmin } from "@/lib/admin";
 import { FACULTIES, GROUPS, MAX_COURSE_FOR_SUMMARY } from "@/lib/catalog";
 
@@ -8,11 +9,11 @@ export default async function Home() {
   const u = await requireUser();
   const name = (u.full_name ?? "").split(/\s+/).find((w) => /\p{L}/u.test(w)) || "студент";
   const cards = [
-    { href: "/exam", i: "📚", t: "Экзамены", s: "Вопросы и билеты" },
-    { href: "/materials?type=lecture", i: "📖", t: "Лекции", s: "Лекции + темплан" },
-    { href: "/materials?type=practice", i: "🔬", t: "Практика", s: "Практические занятия" },
-    { href: "/materials?type=video", i: "🎥", t: "Видео", s: "Видеоматериалы" },
-    { href: "/me", i: "👤", t: "Профиль", s: "Данные и выход" },
+    { href: "/exam", i: <IconExam size={24} />, t: "Экзамены", s: "Вопросы и билеты" },
+    { href: "/materials?type=lecture", i: <IconBook size={24} />, t: "Лекции", s: "Лекции + темплан" },
+    { href: "/materials?type=practice", i: <IconFlask size={24} />, t: "Практика", s: "Практические занятия" },
+    { href: "/materials?type=video", i: <IconVideo size={24} />, t: "Видео", s: "Видеоматериалы" },
+    { href: "/me", i: <IconUser size={24} />, t: "Профиль", s: "Данные и выход" },
   ];
   return (
     <>
