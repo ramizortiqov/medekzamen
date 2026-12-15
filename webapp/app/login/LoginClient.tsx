@@ -20,6 +20,7 @@ export default function LoginClient({ error, bot, channel }: { error: string | n
   const widget = useRef<HTMLDivElement>(null);
   const [err, setErr] = useState<string | null>(error);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
 
   useEffect(() => {
     // Внутри Telegram (Mini App) входим автоматически по initData.
@@ -40,6 +41,7 @@ export default function LoginClient({ error, bot, channel }: { error: string | n
         if (r.ok) return router.replace("/");
         const j = await r.json().catch(() => ({}));
         setErr(j.result ?? "invalid");
+        if (j.reason) setReason(j.reason);
         setBusy(false);
       } else if (bot && widget.current && !widget.current.firstChild) {
         // Обычный браузер: официальный виджет «Войти через Telegram».
@@ -63,7 +65,7 @@ export default function LoginClient({ error, bot, channel }: { error: string | n
         <div className="logo">🩺</div>
         <h1>MedEkzamen</h1>
         <p>Экзамены, лекции, практика и видео — быстро и в одном месте.</p>
-        {err && <div className="notice err" style={{ maxWidth: 360, margin: "0 auto 20px" }}>{MESSAGES[err] ?? MESSAGES.invalid}</div>}
+        {err && <div className="notice err" style={{ maxWidth: 360, margin: "0 auto 20px" }}>{MESSAGES[err] ?? MESSAGES.invalid}{reason && <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Код: {reason}</div>}</div>}
         {err === "not_subscribed" && channel && (
           <p><a className="btn" href={channel}>Открыть канал</a></p>
         )}
