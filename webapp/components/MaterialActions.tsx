@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 type WebApp = {
@@ -11,7 +12,9 @@ type WebApp = {
 };
 const wa = () => (window as unknown as { Telegram?: { WebApp?: WebApp } }).Telegram?.WebApp;
 
-export default function MaterialActions({ id, title, canSend }: { id: number; title: string; canSend: boolean }) {
+export default function MaterialActions({ id, title, canSend, test }: { id: number; title: string; canSend: boolean; test?: boolean }) {
+  const router = useRouter();
+  const [pickCount, setPickCount] = useState(false);
   const [state, setState] = useState<Record<string, "busy" | "ok" | "err" | undefined>>({});
   const [msg, setMsg] = useState("");
   const set = (k: string, v: "busy" | "ok" | "err" | undefined) => setState((s) => ({ ...s, [k]: v }));
@@ -80,8 +83,21 @@ export default function MaterialActions({ id, title, canSend }: { id: number; ti
             {state.send === "busy" ? "Отправляем…" : state.send === "ok" ? "✓ В чате" : "📨 В чат"}
           </button>
         )}
+        {test && <button className="btn sm" style={{ background: "var(--ok)" }} onClick={() => setPickCount((v) => !v)}>🧪 Тест</button>}
         <button className="btn sm ghost" onClick={share} disabled={state.share === "busy"}>↗ Поделиться</button>
       </div>
+      {pickCount && (
+        <div style={{ marginTop: 12, padding: 14, borderRadius: 16, background: "var(--surface-2)" }}>
+          <div style={{ fontWeight: 600, marginBottom: 10 }}>Сколько вопросов?</div>
+          <div className="actions" style={{ marginTop: 0 }}>
+            {["10", "25", "50", "all"].map((n) => (
+              <button key={n} className="btn sm" onClick={() => router.push(`/test/${id}?n=${n}`)}>
+                {n === "all" ? "Все" : n}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {state.dl === "err" && <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>Не удалось скачать</div>}
       {msg && <div style={{ color: state.send === "err" ? "var(--danger)" : "var(--muted)", fontSize: 13, marginTop: 8 }}>{msg}</div>}
     </>

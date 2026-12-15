@@ -18,7 +18,7 @@ function clean(caption: string | null, tag: string) {
     .trim();
 }
 
-export default function MaterialCard({ m }: { m: Material }) {
+export default function MaterialCard({ m, test = false }: { m: Material; test?: boolean }) {
   const src = `/api/file/${m.id}`;
   const caption = clean(m.caption, m.tag);
 
@@ -49,7 +49,7 @@ export default function MaterialCard({ m }: { m: Material }) {
       )}
       {(m.type === "audio" || m.type === "voice") && <audio src={src} controls preload="none" />}
 
-      <MaterialActions id={m.id} title={title} canSend={!!m.file_id} />
+      <MaterialActions id={m.id} title={title} canSend={!!m.file_id} test={test && /\.txt$/i.test(m.file_name ?? "")} />
     </div>
   );
 }

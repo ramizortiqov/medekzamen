@@ -34,7 +34,7 @@ export default async function TagPage({
       {items.length === 0 ? (
         <div className="empty"><div className="big">📭</div>Для ваших параметров материалов пока нет</div>
       ) : (
-        items.map((m) => <MaterialCard key={m.id} m={m} />)
+        items.map((m) => <MaterialCard key={m.id} m={m} test={kind === "summary"} />)
       )}
     </>
   );
