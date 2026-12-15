@@ -1,5 +1,5 @@
 import type { Material } from "@/lib/data";
-import DownloadButton from "./DownloadButton";
+import MaterialActions from "./MaterialActions";
 
 const ICONS: Record<string, string> = {
   photo: "🖼️",
@@ -49,9 +49,7 @@ export default function MaterialCard({ m }: { m: Material }) {
       )}
       {(m.type === "audio" || m.type === "voice") && <audio src={src} controls preload="none" />}
 
-      <div className="actions">
-        <DownloadButton id={m.id} />
-      </div>
+      <MaterialActions id={m.id} title={title} canSend={!!m.file_id} />
     </div>
   );
 }
