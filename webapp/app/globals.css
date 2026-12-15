@@ -112,7 +112,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: 
 }
 .nav-in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 14px; color: var(--muted); font-size: 11px; font-weight: 600; }
-.nav a .i { font-size: 22px; line-height: 1; filter: grayscale(1); opacity: .7; transition: all .15s; }
+.nav a .i { display: grid; place-items: center; height: 26px; font-size: 22px; line-height: 1; filter: grayscale(1); opacity: .7; transition: all .15s; }
 .nav a.on { color: var(--accent); }
 .nav a.on .i { filter: none; opacity: 1; transform: translateY(-1px) scale(1.08); }
 

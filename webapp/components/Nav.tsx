@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AssistantIcon from "./AssistantIcon";
+import { IconHome, IconUser } from "./icons";
 
 const ITEMS: { href: string; i: React.ReactNode; t: string }[] = [
-  { href: "/", i: "🏠", t: "Главная" },
+  { href: "/", i: <IconHome size={24} />, t: "Главная" },
   { href: "/tests", i: <AssistantIcon size={24} color="currentColor" />, t: "Ассистент" },
-  { href: "/me", i: "👤", t: "Профиль" },
+  { href: "/me", i: <IconUser size={24} />, t: "Профиль" },
 ];
 
 export default function Nav() {
