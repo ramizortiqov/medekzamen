@@ -3,6 +3,7 @@ import { getMaterial, getUser } from "@/lib/data";
 import { getSessionUserId } from "@/lib/session";
 import { driveStream } from "@/lib/drive";
 import { telegramFileUrl } from "@/lib/telegram";
+import { canAccess, verifyDownloadToken } from "@/lib/files";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -31,17 +32,18 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const uid = await getSessionUserId();
-  if (!uid) return new NextResponse("Unauthorized", { status: 401 });
-  const [user, { id }] = await Promise.all([getUser(uid), ctx.params]);
-  if (!user || user.blocked) return new NextResponse("Forbidden", { status: 403 });
-
+  const { id } = await ctx.params;
   const m = await getMaterial(Number(id));
   if (!m) return new NextResponse("Not found", { status: 404 });
-  // Те же ограничения, что и в боте: группа и (для экзаменов/итогов) факультет.
-  if (m.group_lang && m.group_lang !== user.group_lang) return new NextResponse("Forbidden", { status: 403 });
-  if (m.faculty && user.faculty && m.faculty !== user.faculty) return new NextResponse("Forbidden", { status: 403 });
-  if (m.course && m.course > user.course) return new NextResponse("Forbidden", { status: 403 });
+
+  // Доступ: либо подписанная ссылка на скачивание, либо сессия + правила бота.
+  const tokenOk = verifyDownloadToken(m.id, req.nextUrl.searchParams.get("t"));
+  if (!tokenOk) {
+    const uid = await getSessionUserId();
+    if (!uid) return new NextResponse("Unauthorized", { status: 401 });
+    const user = await getUser(uid);
+    if (!user || user.blocked || !canAccess(user, m)) return new NextResponse("Forbidden", { status: 403 });
+  }
 
   const range = req.headers.get("range");
   let upstream: Response | null = null;

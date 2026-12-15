@@ -8,10 +8,14 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const { initData } = await req.json().catch(() => ({}));
   const token = process.env.BOT_TOKEN;
-  if (!token || typeof initData !== "string") return NextResponse.json({ error: "bad_request" }, { status: 400 });
-  const tg = verifyInitData(initData, token);
-  if (!tg) return NextResponse.json({ error: "invalid" }, { status: 401 });
-  const result = await loginTelegramUser(tg);
+  if (!token) return NextResponse.json({ result: "invalid", reason: "BOT_TOKEN_missing" }, { status: 500 });
+  if (typeof initData !== "string") return NextResponse.json({ result: "invalid", reason: "no_init_data" }, { status: 400 });
+  const v = verifyInitData(initData, token);
+  if ("error" in v) {
+    console.error("initData rejected:", v.error);
+    return NextResponse.json({ result: "invalid", reason: v.error }, { status: 401 });
+  }
+  const result = await loginTelegramUser(v.user);
   return NextResponse.json({ result }, { status: result === "ok" ? 200 : 403 });
 }
 

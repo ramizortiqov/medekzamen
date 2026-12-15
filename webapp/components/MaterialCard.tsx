@@ -1,4 +1,5 @@
 import type { Material } from "@/lib/data";
+import DownloadButton from "./DownloadButton";
 
 const ICONS: Record<string, string> = {
   photo: "🖼️",
@@ -49,8 +50,7 @@ export default function MaterialCard({ m }: { m: Material }) {
       {(m.type === "audio" || m.type === "voice") && <audio src={src} controls preload="none" />}
 
       <div className="actions">
-        <a className="btn sm" href={src} target="_blank" rel="noreferrer">Открыть</a>
-        <a className="btn sm ghost" href={`${src}?dl=1`}>Скачать</a>
+        <DownloadButton id={m.id} />
       </div>
     </div>
   );

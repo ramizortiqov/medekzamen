@@ -11,10 +11,13 @@ function safeEq(a: string, b: string) {
 const MAX_AGE_S = 60 * 60 * 24;
 
 /** Проверка initData из Telegram Mini App. */
-export function verifyInitData(initData: string, botToken: string): TgUser | null {
+export type VerifyResult = { user: TgUser } | { error: "no_hash" | "bad_signature" | "expired" | "no_user" };
+
+export function verifyInitData(initData: string, rawToken: string): VerifyResult {
+  const botToken = rawToken.trim().replace(/^["']|["']$/g, "");
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
-  if (!hash) return null;
+  if (!hash) return { error: "no_hash" };
   params.delete("hash");
   const check = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -22,19 +25,20 @@ export function verifyInitData(initData: string, botToken: string): TgUser | nul
     .join("\n");
   const secret = createHmac("sha256", "WebAppData").update(botToken).digest();
   const calc = createHmac("sha256", secret).update(check).digest("hex");
-  if (!safeEq(calc, hash)) return null;
+  if (!safeEq(calc, hash)) return { error: "bad_signature" };
   const authDate = Number(params.get("auth_date"));
-  if (!authDate || Date.now() / 1000 - authDate > MAX_AGE_S) return null;
+  if (!authDate || Date.now() / 1000 - authDate > MAX_AGE_S) return { error: "expired" };
   try {
     const u = JSON.parse(params.get("user") ?? "");
-    return typeof u?.id === "number" ? u : null;
+    return typeof u?.id === "number" ? { user: u } : { error: "no_user" };
   } catch {
-    return null;
+    return { error: "no_user" };
   }
 }
 
 /** Проверка данных виджета «Войти через Telegram» (в обычном браузере). */
-export function verifyLoginWidget(data: Record<string, string>, botToken: string): TgUser | null {
+export function verifyLoginWidget(data: Record<string, string>, rawToken: string): TgUser | null {
+  const botToken = rawToken.trim().replace(/^["']|["']$/g, "");
   const { hash, ...rest } = data;
   if (!hash) return null;
   const check = Object.keys(rest)
