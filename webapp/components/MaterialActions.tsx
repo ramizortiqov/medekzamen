@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import AssistantIcon from "./AssistantIcon";
 import StartSheet from "./StartSheet";
 
 type WebApp = {
@@ -114,8 +115,8 @@ export default function MaterialActions({ id, title, canSend, test }: { id: numb
 
       {test && (
         <div className="actions">
-          <button className="btn sm" style={{ background: "linear-gradient(135deg,var(--accent),var(--accent-2))" }} onClick={() => setSheet(true)}>
-            🧠 Ассистент
+          <button className="btn sm" style={{ background: "linear-gradient(135deg,var(--accent),var(--accent-2))", gap: 6 }} onClick={() => setSheet(true)}>
+            <AssistantIcon size={18} color="#fff" /> Ассистент
           </button>
         </div>
       )}

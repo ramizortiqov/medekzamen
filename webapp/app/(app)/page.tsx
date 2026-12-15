@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
+import AssistantIcon from "@/components/AssistantIcon";
 import { isAdmin } from "@/lib/admin";
 import { FACULTIES, GROUPS, MAX_COURSE_FOR_SUMMARY } from "@/lib/catalog";
 
@@ -34,7 +35,7 @@ export default async function Home() {
             background: "var(--surface)", boxShadow: "var(--shadow)", border: "1.5px solid var(--accent)",
           }}
         >
-          <span style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", fontSize: 28, flex: "none", background: "linear-gradient(135deg,var(--ok),#2dd4a7)" }}>🧠</span>
+          <span style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", flex: "none", background: "#fff", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.06)" }}><AssistantIcon size={38} /></span>
           <span style={{ flex: 1 }}>
             <span style={{ display: "block", fontWeight: 750, fontSize: 18 }}>Ассистент</span>
             <span style={{ display: "block", color: "var(--muted)", fontSize: 13 }}>Тесты и карточки по итогам · результат и процент</span>

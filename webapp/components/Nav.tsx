@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import AssistantIcon from "./AssistantIcon";
 
-const ITEMS = [
+const ITEMS: { href: string; i: React.ReactNode; t: string }[] = [
   { href: "/", i: "🏠", t: "Главная" },
   { href: "/exam", i: "📚", t: "Экзамен" },
   { href: "/materials", i: "📂", t: "Материалы" },
   { href: "/summary", i: "📋", t: "Итог" },
-  { href: "/tests", i: "🧠", t: "Ассистент" },
+  { href: "/tests", i: <AssistantIcon size={22} color="currentColor" />, t: "Ассистент" },
   { href: "/me", i: "👤", t: "Профиль" },
 ];
 
