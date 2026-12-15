@@ -29,10 +29,10 @@ export default async function TagPage({
   const items = await getMaterials(tag, admin ? null : course, group, faculty);
   const back =
     kind === "materials"
-      ? `/materials?type=${sp.t ?? "lecture"}&course=${course}`
+      ? `/materials?type=${sp.t ?? "lecture"}&course=${course}${admin && sp.g ? `&g=${sp.g}` : ""}`
       : kind === "summary"
         ? admin ? `/summary?f=${sp.f ?? ""}&g=${sp.g ?? ""}` : `/summary?course=${course}`
-        : `/exam?course=${course}`;
+        : `/exam?course=${course}${admin ? `&f=${sp.f ?? ""}&g=${sp.g ?? ""}` : ""}`;
 
   return (
     <>
