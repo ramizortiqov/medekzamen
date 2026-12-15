@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
+import { isAdmin } from "@/lib/admin";
 import { FACULTIES, GROUPS, MAX_COURSE_FOR_SUMMARY } from "@/lib/catalog";
 
 export default async function Home() {
@@ -24,6 +25,23 @@ export default async function Home() {
           <span className="chip">{GROUPS[u.group_lang] ?? u.group_lang}</span>
         </div>
       </section>
+      {u.course <= MAX_COURSE_FOR_SUMMARY || isAdmin(u.user_id) ? (
+        <Link
+          href="/tests"
+          prefetch
+          style={{
+            display: "flex", alignItems: "center", gap: 16, marginTop: 16, padding: 18, borderRadius: 24, color: "var(--text)",
+            background: "var(--surface)", boxShadow: "var(--shadow)", border: "1.5px solid var(--accent)",
+          }}
+        >
+          <span style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", fontSize: 28, flex: "none", background: "linear-gradient(135deg,var(--ok),#2dd4a7)" }}>🧪</span>
+          <span style={{ flex: 1 }}>
+            <span style={{ display: "block", fontWeight: 750, fontSize: 18 }}>Тестирование</span>
+            <span style={{ display: "block", color: "var(--muted)", fontSize: 13 }}>10, 25, 50 или все вопросы · результат и процент</span>
+          </span>
+          <span style={{ fontSize: 22, color: "var(--accent)" }}>›</span>
+        </Link>
+      ) : null}
       <h2>Разделы</h2>
       <div className="grid">
         {cards.map((c) => (

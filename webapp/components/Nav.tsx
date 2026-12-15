@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/exam", i: "📚", t: "Экзамен" },
   { href: "/materials", i: "📂", t: "Материалы" },
   { href: "/summary", i: "📋", t: "Итог" },
+  { href: "/tests", i: "🧪", t: "Тесты" },
   { href: "/me", i: "👤", t: "Профиль" },
 ];
 
