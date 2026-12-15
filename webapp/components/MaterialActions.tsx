@@ -7,6 +7,7 @@ type WebApp = {
   downloadFile?: (p: { url: string; file_name: string }) => void;
   openLink?: (url: string) => void;
   openTelegramLink?: (url: string) => void;
+  shareMessage?: (id: string, cb?: (sent: boolean) => void) => void;
 };
 const wa = () => (window as unknown as { Telegram?: { WebApp?: WebApp } }).Telegram?.WebApp;
 
@@ -50,6 +51,14 @@ export default function MaterialActions({ id, title, canSend }: { id: number; ti
     const url = location.href;
     const text = title;
     const w = wa();
+    // Лучший вариант: отправить сам файл в выбранный чат (Telegram 8.0+).
+    if (canSend && w?.initData && w.shareMessage && w.isVersionAtLeast?.("8.0")) {
+      set("share", "busy");
+      const r = await fetch(`/api/file/${id}/share`, { method: "POST" }).catch(() => null);
+      const j = r?.ok ? await r.json().catch(() => null) : null;
+      set("share", undefined);
+      if (j?.id) return w.shareMessage(j.id);
+    }
     if (w?.initData && w.openTelegramLink) {
       w.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
     } else if (navigator.share) {
@@ -71,7 +80,7 @@ export default function MaterialActions({ id, title, canSend }: { id: number; ti
             {state.send === "busy" ? "Отправляем…" : state.send === "ok" ? "✓ В чате" : "📨 В чат"}
           </button>
         )}
-        <button className="btn sm ghost" onClick={share}>↗ Поделиться</button>
+        <button className="btn sm ghost" onClick={share} disabled={state.share === "busy"}>↗ Поделиться</button>
       </div>
       {state.dl === "err" && <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>Не удалось скачать</div>}
       {msg && <div style={{ color: state.send === "err" ? "var(--danger)" : "var(--muted)", fontSize: 13, marginTop: 8 }}>{msg}</div>}
