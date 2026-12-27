@@ -31,7 +31,7 @@ export default async function TagPage({
     kind === "materials"
       ? `/materials?type=${sp.t ?? "lecture"}&course=${course}${admin && sp.g ? `&g=${sp.g}` : ""}`
       : kind === "summary"
-        ? "/tests"
+        ? "/tests/itog"
         : `/exam?course=${course}${admin ? `&f=${sp.f ?? ""}&g=${sp.g ?? ""}` : ""}`;
 
   return (

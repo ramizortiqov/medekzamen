@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/session";
 import AssistantIcon from "@/components/AssistantIcon";
 import { IconBook, IconExam, IconFlask, IconUser, IconVideo } from "@/components/icons";
 import { isAdmin } from "@/lib/admin";
-import { FACULTIES, GROUPS, MAX_COURSE_FOR_SUMMARY } from "@/lib/catalog";
+import { FACULTIES, GROUPS, MAX_COURSE_FOR_TESTS } from "@/lib/catalog";
 
 export default async function Home() {
   const u = await requireUser();
@@ -26,7 +26,7 @@ export default async function Home() {
           <span className="chip">{GROUPS[u.group_lang] ?? u.group_lang}</span>
         </div>
       </section>
-      {u.course <= MAX_COURSE_FOR_SUMMARY || isAdmin(u.user_id) ? (
+      {u.course <= MAX_COURSE_FOR_TESTS || isAdmin(u.user_id) ? (
         <Link
           href="/tests"
           prefetch
@@ -38,7 +38,7 @@ export default async function Home() {
           <span style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", flex: "none", background: "#fff", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.06)" }}><AssistantIcon size={38} /></span>
           <span style={{ flex: 1 }}>
             <span style={{ display: "block", fontWeight: 750, fontSize: 18 }}>Ассистент</span>
-            <span style={{ display: "block", color: "var(--muted)", fontSize: 13 }}>Тесты и карточки по итогам · результат и процент</span>
+            <span style={{ display: "block", color: "var(--muted)", fontSize: 13 }}>Итог и ДИФ · тесты, карточки, просмотр</span>
           </span>
           <span style={{ fontSize: 22, color: "var(--accent)" }}>›</span>
         </Link>

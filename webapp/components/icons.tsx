@@ -24,3 +24,9 @@ export const IconFlask = ({ size = 24 }: { size?: number }) => (
 export const IconVideo = ({ size = 24 }: { size?: number }) => (
   <svg {...N(size)} aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5" /><path d="m16 10.5 5-3v9l-5-3" /></svg>
 );
+export const IconEye = ({ size = 20 }: { size?: number }) => (
+  <svg {...N(size)} aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+);
+export const IconHeart = ({ size = 24, filled = false }: { size?: number; filled?: boolean }) => (
+  <svg {...N(size)} fill={filled ? "currentColor" : "none"} aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.1-8.5 11.1Z" /></svg>
+);

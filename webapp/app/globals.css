@@ -140,3 +140,14 @@ button:disabled { opacity: .55; cursor: progress; }
 .navbar-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 100; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent)); background-size: 200% 100%; transform-origin: left; animation: nbgrow 6s cubic-bezier(.1,.8,.2,1) forwards, nbshift 1s linear infinite; }
 @keyframes nbgrow { from { transform: scaleX(.05); } to { transform: scaleX(.92); } }
 @keyframes nbshift { to { background-position: -200% 0; } }
+
+/* Просмотр теста */
+.viewer-top { position: sticky; top: 0; z-index: 10; margin: -20px -16px 14px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.vq { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 12px; padding-bottom: 8px; overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 280px; }
+.vq-head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 8px 10px 16px; }
+.vq-q { flex: 1; min-width: 0; font-weight: 650; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.vq-n { color: var(--accent); }
+.vq-fav { width: 44px; height: 44px; margin-top: -10px; flex: none; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.vq-o { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.vq-o.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); font-weight: 600; }
+.vq-ok { color: var(--ok); flex: none; }
