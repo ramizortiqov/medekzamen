@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, types
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
-from aiogram.filters import Command, StateFilter
+from aiogram.filters import Command, CommandObject, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -36,7 +36,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 try:
     from google.oauth2 import service_account
     from googleapiclient.discovery import build as gdrive_build
-    from googleapiclient.http import MediaIoBaseDownload
+    from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
     GDRIVE_AVAILABLE = True
 except ImportError:
     GDRIVE_AVAILABLE = False
@@ -1419,6 +1419,133 @@ class GoogleDriveManager:
                             self._ensure_folder_sync(service, leaf_id, subj_title)
 
         return created_ops
+
+    # ---------- ДИФ: склейка файлов Рейтинг 1 + Рейтинг 2 ----------
+    _DIF_NOISE = re.compile(
+        r"^(?:р\d|r\d|рейтинг|итог|rating|\d.*|нав|навъ|руси|рус|ru|точики|тоҷикӣ|тч|tj|тибби|пед|стом|"
+        r"фарм|фармацевт|нтч|ф|п|ст|тоj|\(.*|\d+к|1к|2к|3к)$",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def _dif_subject(cls, file_name: str) -> Tuple[str, str]:
+        """Из имени файла рейтинга -> (ключ для сопоставления, отображаемое название предмета)."""
+        base = file_name.replace("@MedEkzamenbot", " ")
+        base = re.sub(r"\.(?:txt|docx|doc)\b", " ", base, flags=re.IGNORECASE)
+        words: List[str] = []
+        for w in re.split(r"[\s_]+", base.strip()):
+            if not w:
+                continue
+            if cls._DIF_NOISE.match(w) and words:
+                break
+            if cls._DIF_NOISE.match(w):
+                continue
+            words.append(w)
+        title = " ".join(words).strip(" -,.") or base.strip()
+        key = title.split(" ")[0].lower().strip(".,-")
+        return key, title
+
+    @staticmethod
+    def _decode_text(data: bytes) -> str:
+        for enc in ("utf-8-sig", "cp1251"):
+            try:
+                return data.decode(enc)
+            except UnicodeDecodeError:
+                continue
+        return data.decode("utf-8", errors="replace")
+
+    def _build_dif_sync(self, execute: bool) -> List[str]:
+        """
+        Для каждого курса (1..MAX_COURSE_FOR_DIF), факультета и языка берёт файлы из папок
+        Итог/Рейтинг 1 и Итог/Рейтинг 2, склеивает файлы одного предмета и кладёт в
+        диф/ДИФ зимний/{курс}-kurs/{курс}-k-{фак}-{язык} под именем
+        «Предмет ДИФ тч|рус @MedEkzamenbot.txt». execute=False — только показать план.
+        """
+        service = self._get_service()
+        report: List[str] = []
+        sum_id = self._find_child_folder_sync(
+            self.root_folder_id, ["итог", "Итог", "Итоги", "📋 Итог"], service=service)
+        if not sum_id:
+            return ["❌ Папка «Итог» на Google Диске не найдена."]
+        rating_ids: Dict[int, str] = {}
+        for rf in self._list_children_sync(sum_id, folders_only=True, service=service):
+            sec = self._detect_rating_num(rf.get("name", ""))
+            if sec in (1, 2):
+                rating_ids[sec] = rf["id"]
+        if len(rating_ids) < 2:
+            return ["❌ Не найдены обе папки «Рейтинг 1» и «Рейтинг 2» внутри «Итог»."]
+
+        dif_root = (self._ensure_folder_sync(service, self.root_folder_id, "диф", ["Диф", "ДИФ", "📝 ДИФ"])
+                    if execute else None)
+        dif_winter = None
+        if execute:
+            for df in self._list_children_sync(dif_root, folders_only=True, service=service):
+                if self._detect_dif_num(df.get("name", "")) == 1:
+                    dif_winter = df["id"]
+                    break
+            if not dif_winter:
+                dif_winter = self._ensure_folder_sync(service, dif_root, f"ДИФ {DIF_NAMES[1]}")
+
+        created = skipped = 0
+        for course in range(1, MAX_COURSE_FOR_DIF + 1):
+            for fac_key, fac_short in sorted(FACULTY_SHORT_CODES.items(), key=lambda x: x[1]):
+                for lang in ("ru", "tj"):
+                    per_rating: Dict[int, Dict[str, Tuple[str, Dict[str, Any]]]] = {1: {}, 2: {}}
+                    for sec in (1, 2):
+                        c_id = self._find_course_folder_in_sync(rating_ids[sec], course, service=service)
+                        if not c_id:
+                            continue
+                        leaf = self._find_fac_lang_folder_in_sync(c_id, fac_key, lang, course, service=service)
+                        if not leaf:
+                            continue
+                        for f in self._list_files_in_leaf_sync(leaf, service=service):
+                            key, title = self._dif_subject(f.get("name", ""))
+                            per_rating[sec].setdefault(key, (title, f))
+                    if not per_rating[1] and not per_rating[2]:
+                        continue
+                    where = f"{course}-k-{fac_short}-{lang}"
+                    suffix = "тч" if lang == "tj" else "рус"
+                    out_leaf = None
+                    existing_names: set = set()
+                    for key, (title, f1) in per_rating[1].items():
+                        if key not in per_rating[2]:
+                            report.append(f"⚠️ {where}: «{title}» есть только в Рейтинге 1 — пропущен")
+                            continue
+                        f2 = per_rating[2][key][1]
+                        out_name = f"{title} ДИФ {suffix} @MedEkzamenbot.txt"
+                        report.append(f"• {where}: {out_name}  ← «{f1['name']}» + «{f2['name']}»")
+                        if not execute:
+                            continue
+                        if out_leaf is None:
+                            c_out = self._find_course_folder_in_sync(dif_winter, course, service=service) \
+                                or self._ensure_folder_sync(service, dif_winter, f"{course}-kurs")
+                            out_leaf = self._find_fac_lang_folder_in_sync(c_out, fac_key, lang, course, service=service) \
+                                or self._ensure_folder_sync(service, c_out, where)
+                            existing_names = {
+                                c.get("name", "") for c in
+                                self._list_children_sync(out_leaf, folders_only=False, service=service)
+                            }
+                        if out_name in existing_names:
+                            skipped += 1
+                            continue
+                        t1 = self._decode_text(self._download_file_sync(f1["id"], f1.get("mimeType", ""))[0])
+                        t2 = self._decode_text(self._download_file_sync(f2["id"], f2.get("mimeType", ""))[0])
+                        merged = (t1.rstrip() + "\n\n" + t2.strip() + "\n").encode("utf-8")
+                        media = MediaIoBaseUpload(io.BytesIO(merged), mimetype="text/plain", resumable=False)
+                        service.files().create(
+                            body={"name": out_name, "parents": [out_leaf]},
+                            media_body=media, fields="id", supportsAllDrives=True,
+                        ).execute()
+                        created += 1
+                    for key, (title, f2) in per_rating[2].items():
+                        if key not in per_rating[1]:
+                            report.append(f"⚠️ {where}: «{title}» есть только в Рейтинге 2 — пропущен")
+        if execute:
+            report.append(f"\n✅ Создано файлов: {created}, уже существовали: {skipped}")
+        return report or ["Нет файлов для склейки."]
+
+    async def build_dif(self, execute: bool) -> List[str]:
+        return await asyncio.to_thread(self._build_dif_sync, execute)
 
     async def init_base_structure(self, create_default_subjects: bool = False) -> int:
         return await asyncio.to_thread(self._init_base_structure_sync, create_default_subjects)
@@ -3043,6 +3170,30 @@ async def cmd_sync_drive(message: types.Message):
     task = asyncio.create_task(run_full_gdrive_sync(message.chat.id))
     _background_tasks.add(task)
     task.add_done_callback(_background_tasks.discard)
+
+
+@dp.message(Command("build_dif"), ADMIN_ONLY)
+async def cmd_build_dif(message: types.Message, command: CommandObject):
+    """/build_dif — показать план склейки Рейтинг 1 + Рейтинг 2 -> ДИФ; /build_dif go — выполнить."""
+    if not gdrive.is_enabled:
+        return await message.answer("⚠️ Google Диск не настроен.")
+    execute = (command.args or "").strip().lower() == "go"
+    await message.answer("⏳ Собираю ДИФ из Рейтинга 1 и 2..." if execute else "⏳ Готовлю план (ничего не создаётся)...")
+    try:
+        lines = await gdrive.build_dif(execute)
+    except Exception as e:
+        logger.exception("build_dif failed")
+        return await message.answer(f"❌ Ошибка: <code>{html.escape(str(e))[:400]}</code>")
+    if not execute:
+        lines.append("\nЕсли всё верно, выполните: /build_dif go")
+    chunk = ""
+    for line in lines:
+        if len(chunk) + len(line) + 1 > 3500:
+            await message.answer(html.escape(chunk))
+            chunk = ""
+        chunk += line + "\n"
+    if chunk:
+        await message.answer(html.escape(chunk))
 
 
 @dp.callback_query(F.data == "gdrive_sync_all", ADMIN_ONLY)
