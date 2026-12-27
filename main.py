@@ -185,6 +185,9 @@ GROUP_FOLDER_ALIASES: Dict[str, set] = {
 COURSES = [1, 2, 3, 4, 5, 6]
 MAX_COURSE_FOR_SUMMARY = 3
 SUMMARY_SECTIONS = 4
+# Раздел «ДИФ»: те же курсы 1–3, но только 2 подраздела (ДИФ 1.1, ДИФ 1.2 ...)
+MAX_COURSE_FOR_DIF = 3
+DIF_SECTIONS = 2
 MAT_PREFIX = "mat"
 
 # Базовый список предметов по курсам (используется по умолчанию, если в БД ещё нет предметов с Google Диска).
@@ -955,6 +958,17 @@ class GoogleDriveManager:
         return None
 
     @classmethod
+    def _detect_dif_num(cls, folder_name: str) -> Optional[int]:
+        """Номер подраздела ДИФ по имени папки: 'ДИФ 1', 'dif-2', '1' и т.п."""
+        norm = cls._normalize_name(folder_name)
+        for sec in range(1, DIF_SECTIONS + 1):
+            if norm in {str(sec), f"диф {sec}", f"диф{sec}", f"dif {sec}", f"dif{sec}"}:
+                return sec
+            if re.search(rf"(?:диф|dif|раздел)\s*[-_№#]?\s*0?{sec}(?![.\d])", norm):
+                return sec
+        return None
+
+    @classmethod
     def _detect_fac_and_lang(cls, folder_name: str) -> Tuple[Optional[str], Optional[str]]:
         """
         Из имени папки вроде '1-k-farm-ru-okt' или '1-k-ntj-tj-okt' определяет (faculty_key, group_lang).
@@ -1211,6 +1225,24 @@ class GoogleDriveManager:
                                 files = self._list_files_in_leaf_sync(gf["id"], service=service)
                                 all_file_targets.append((tag, course, fac_key, lang_key, files))
 
+        # --- 1b. ДИФ (подразделы 1..DIF_SECTIONS) ---
+        dif_id = self._find_child_folder_sync(
+            self.root_folder_id, ["диф", "Диф", "ДИФ", "dif", "DIF", "📝 ДИФ"], service=service
+        )
+        if dif_id:
+            for df in self._list_children_sync(dif_id, folders_only=True, service=service):
+                sec_num = self._detect_dif_num(df.get("name", ""))
+                if not sec_num:
+                    continue
+                for cf in self._list_children_sync(df["id"], folders_only=True, service=service):
+                    course = self._detect_course(cf.get("name", ""))
+                    if course and course <= MAX_COURSE_FOR_DIF:
+                        for gf in self._list_children_sync(cf["id"], folders_only=True, service=service):
+                            fac_key, lang_key = self._detect_fac_and_lang(gf.get("name", ""))
+                            if fac_key and lang_key:
+                                files = self._list_files_in_leaf_sync(gf["id"], service=service)
+                                all_file_targets.append((f"dif{course}.{sec_num}", course, fac_key, lang_key, files))
+
         # --- 2. ЭКЗАМЕН ---
         exam_id = self._find_child_folder_sync(
             self.root_folder_id, ["экзамен", "Экзамен", "Экзамены", "📚 Экзамен"], service=service
@@ -1325,6 +1357,28 @@ class GoogleDriveManager:
                             self._ensure_folder_sync(service, c_id, f"{course}-k-{fac_short}-{g_key}")
                         created_ops += 1
 
+        # 1b. ДИФ -> ДИФ 1..2 -> 1..3-kurs -> 1-k-farm-ru и т.д.
+        dif_id = self._ensure_folder_sync(service, self.root_folder_id, "диф", ["Диф", "ДИФ", "📝 ДИФ"])
+        existing_difs = self._list_children_sync(dif_id, folders_only=True, service=service)
+        for sec in range(1, DIF_SECTIONS + 1):
+            d_id = None
+            for df in existing_difs:
+                if self._detect_dif_num(df.get("name", "")) == sec:
+                    d_id = df["id"]
+                    break
+            if not d_id:
+                d_id = self._ensure_folder_sync(service, dif_id, f"ДИФ {sec}")
+            for course in range(1, MAX_COURSE_FOR_DIF + 1):
+                c_id = self._find_course_folder_in_sync(d_id, course, service=service)
+                if not c_id:
+                    c_id = self._ensure_folder_sync(service, d_id, f"{course}-kurs")
+                for fac_key, fac_short in sorted(FACULTY_SHORT_CODES.items(), key=lambda x: x[1]):
+                    for g_key in ("ru", "tj"):
+                        leaf_id = self._find_fac_lang_folder_in_sync(c_id, fac_key, g_key, course, service=service)
+                        if not leaf_id:
+                            self._ensure_folder_sync(service, c_id, f"{course}-k-{fac_short}-{g_key}")
+                        created_ops += 1
+
         # 2. Экзамен -> 1..6-kurs -> 1-k-farm-ru (-> предметы)
         exam_id = self._ensure_folder_sync(service, self.root_folder_id, "экзамен", ["Экзамен", "📚 Экзамен"])
         for course in COURSES:
@@ -1382,6 +1436,7 @@ class AdminStates(StatesGroup):
     waiting_for_admin_group = State()
     waiting_for_exam_course = State()
     waiting_for_summary_course = State()
+    waiting_for_dif_course = State()
     waiting_for_materials_type = State()
     waiting_for_materials_course = State()
     waiting_for_broadcast_faculty = State()
@@ -1410,6 +1465,10 @@ class ExamStates(StatesGroup):
 
 
 class SummaryStates(StatesGroup):
+    waiting_for_section = State()
+
+
+class DifStates(StatesGroup):
     waiting_for_section = State()
 
 
@@ -1604,13 +1663,14 @@ def get_admin_main_menu_keyboard():
     builder.button(text="📚 Экзамен")
     builder.button(text="📂 Материалы")
     builder.button(text="📋 Итог")
+    builder.button(text="📝 ДИФ")
     builder.button(text="📢 Рассылка")
     builder.button(text="📊 Статистика")
     builder.button(text="🚫 Заблокированные")
     builder.button(text="☁️ Google Диск")
     builder.button(text="🚪 Личный кабинет")
     builder.button(text="✉️ Обратная связь")
-    builder.adjust(3, 3, 3)
+    builder.adjust(3, 3, 3, 1)
     return builder.as_markup(resize_keyboard=True)
 
 
@@ -1624,11 +1684,13 @@ def get_reply_main_menu_keyboard(user_course: int = None, user_id: int = None):
         builder.button(text="📂 Материалы")
         if user_course <= MAX_COURSE_FOR_SUMMARY:
             builder.button(text="📋 Итог")
+        if user_course <= MAX_COURSE_FOR_DIF:
+            builder.button(text="📝 ДИФ")
     builder.button(text="🚪 Личный кабинет")
     builder.button(text="✉️ Обратная связь")
 
     if user_course and user_course <= MAX_COURSE_FOR_SUMMARY:
-        builder.adjust(3, 2)
+        builder.adjust(2, 2, 2)
     elif user_course:
         builder.adjust(2, 2, 1)
     else:
@@ -1715,6 +1777,21 @@ def get_reply_final_summary_keyboard(course_num: int):
     return builder.as_markup(resize_keyboard=True)
 
 
+def get_reply_dif_course_keyboard(user_course: int, user_id: int):
+    max_visible = MAX_COURSE_FOR_DIF if is_admin(user_id) else min(MAX_COURSE_FOR_DIF, user_course)
+    items = [f"ДИФ - {c} курс" for c in range(1, max_visible + 1)]
+    return build_rows_kb(items, [["🔙 Главное меню"]], per_row=3)
+
+
+def get_reply_final_dif_keyboard(course_num: int):
+    builder = ReplyKeyboardBuilder()
+    for i in range(1, DIF_SECTIONS + 1):
+        builder.button(text=f"ДИФ {course_num}.{i}")
+    builder.button(text="🔙 Главное меню")
+    builder.adjust(DIF_SECTIONS, 1)
+    return builder.as_markup(resize_keyboard=True)
+
+
 def get_reply_materials_course_keyboard(max_course: int):
     items = [f"{c}-й курс" for c in range(1, max_course + 1)]
     return build_rows_kb(items, [["🔙 К типам материалов", "🔙 Главное меню"]], per_row=3)
@@ -1738,6 +1815,7 @@ def kb_admin_sections() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="📚 Экзамен", callback_data="admsec__exam")],
         [InlineKeyboardButton(text="📂 Материалы", callback_data="admsec__mat")],
         [InlineKeyboardButton(text="📋 Итог", callback_data="admsec__sum")],
+        [InlineKeyboardButton(text="📝 ДИФ", callback_data="admsec__dif")],
     ])
 
 
@@ -1763,7 +1841,12 @@ def kb_admin_langs(section: str, faculty: str) -> InlineKeyboardMarkup:
 
 
 def kb_admin_courses(section: str, faculty: str, group_lang: str) -> InlineKeyboardMarkup:
-    courses = range(1, MAX_COURSE_FOR_SUMMARY + 1) if section == "sum" else COURSES
+    if section == "sum":
+        courses = range(1, MAX_COURSE_FOR_SUMMARY + 1)
+    elif section == "dif":
+        courses = range(1, MAX_COURSE_FOR_DIF + 1)
+    else:
+        courses = COURSES
     buttons = [
         InlineKeyboardButton(text=f"{c}-й курс", callback_data=f"admcourse__{section}__{faculty}__{group_lang}__{c}")
         for c in courses
@@ -1786,6 +1869,8 @@ async def kb_admin_tags(section: str, faculty: str, group_lang: str, course: int
                 items.append((tag, f"{emoji} {name}"))
     elif section == "sum":
         items = [(f"summary{course}.{i}", f"Итог {course}.{i}") for i in range(1, SUMMARY_SECTIONS + 1)]
+    elif section == "dif":
+        items = [(f"dif{course}.{i}", f"ДИФ {course}.{i}") for i in range(1, DIF_SECTIONS + 1)]
     buttons = [
         InlineKeyboardButton(text=name, callback_data=f"select_admin_tag__{faculty}__{group_lang}__{course}__{tag}")
         for tag, name in items
@@ -2355,6 +2440,13 @@ async def process_admin_group_selection(message: types.Message, state: FSMContex
             reply_markup=get_reply_summary_course_keyboard(limit, user_id))
         await state.set_state(AdminStates.waiting_for_summary_course)
 
+    elif target_section == "dif":
+        fac = FACULTIES.get(data.get('admin_faculty_filter', ''), '—')
+        await message.answer(
+            f"✅ Факультет: <b>{fac}</b> | Язык: <b>{GROUPS[group_lang]}</b>.\nВыберите курс для ДИФ:",
+            reply_markup=get_reply_dif_course_keyboard(limit, user_id))
+        await state.set_state(AdminStates.waiting_for_dif_course)
+
     elif target_section == "materials":
         await message.answer(f"✅ Выбран язык: <b>{GROUPS[group_lang]}</b>. Выберите тип материала:",
                              reply_markup=get_reply_materials_menu_keyboard())
@@ -2611,6 +2703,108 @@ async def final_summary_handler(message: types.Message, state: FSMContext):
 
     await message.answer("Выберите следующий раздел:",
                          reply_markup=get_reply_final_summary_keyboard(course))
+
+
+# -------------------- Раздел «ДИФ» --------------------
+@dp.message(F.text == "📝 ДИФ")
+async def dif_menu(message: types.Message, state: FSMContext):
+    user_id = message.from_user.id
+    user_data = await db.get_user(user_id)
+    if not user_data:
+        return await message.answer("Пожалуйста, завершите регистрацию через /start")
+
+    await state.clear()
+    user_course = user_data['course']
+
+    if not is_admin(user_id):
+        if not user_data['faculty']:
+            await message.answer("🎓 Пожалуйста, укажите ваш факультет:",
+                                 reply_markup=get_faculty_selection_keyboard())
+            await state.set_state(RegistrationStates.waiting_for_missing_faculty)
+            return
+
+        if user_course > MAX_COURSE_FOR_DIF:
+            return await message.answer(
+                f"Раздел «ДИФ» доступен только для 1–{MAX_COURSE_FOR_DIF} курсов.",
+                reply_markup=get_reply_main_menu_keyboard(user_course, user_id))
+
+        fac_title = FACULTIES.get(user_data['faculty'], user_data['faculty'])
+        await state.set_state(DifStates.waiting_for_section)
+        return await message.answer(
+            f"📝 <b>ДИФ</b> ({fac_title}, <b>{user_course}-й курс</b>).\n"
+            f"Выберите раздел ДИФ (1–{DIF_SECTIONS}):",
+            reply_markup=get_reply_final_dif_keyboard(user_course))
+
+    # Для админа: факультет -> язык -> курс
+    await state.update_data(target_section="dif")
+    await message.answer(
+        "👑 <b>Админ-меню ДИФ:</b> Выберите факультет:",
+        reply_markup=get_faculty_selection_keyboard(with_back_to_main=True))
+    await state.set_state(AdminStates.waiting_for_admin_faculty)
+
+
+@dp.message(F.text.regexp(r"^ДИФ - \d+ курс$"))
+async def process_dif_course_selection(message: types.Message, state: FSMContext):
+    user_id = message.from_user.id
+    user_data = await db.get_user(user_id)
+    if not user_data:
+        return await message.answer("Пожалуйста, завершите регистрацию через /start")
+
+    course_num = int(re.search(r"\d+", message.text).group())
+    if not is_admin(user_id) and (course_num > user_data['course'] or course_num > MAX_COURSE_FOR_DIF):
+        return await message.answer("❌ У вас нет доступа к этому курсу ДИФ.")
+    if course_num > MAX_COURSE_FOR_DIF:
+        return await message.answer(f"❌ Доступны только курсы 1-{MAX_COURSE_FOR_DIF} для раздела ДИФ.")
+
+    await state.update_data(dif_course=course_num)
+    await state.set_state(DifStates.waiting_for_section)
+
+    await message.answer(
+        f"✅ Выбран <b>{course_num}-й курс</b>. Теперь выберите раздел ДИФ (1-{DIF_SECTIONS}):",
+        reply_markup=get_reply_final_dif_keyboard(course_num))
+
+
+@dp.message(F.text.regexp(r"^ДИФ \d+\.\d+$"))
+async def final_dif_handler(message: types.Message, state: FSMContext):
+    user_id = message.from_user.id
+    user_data = await db.get_user(user_id)
+    if not user_data:
+        return await message.answer("Пожалуйста, завершите регистрацию через /start")
+
+    admin = is_admin(user_id)
+    course, section = (int(x) for x in message.text.split(" ")[1].split("."))
+
+    if course > MAX_COURSE_FOR_DIF or not 1 <= section <= DIF_SECTIONS:
+        return await message.answer("❌ Этот раздел ДИФ не существует или неактивен.")
+    if not admin and course > user_data['course']:
+        return await message.answer("❌ У вас нет доступа к этому курсу ДИФ.")
+
+    data = await state.get_data()
+    final_tag = f"dif{course}.{section}"
+    group_filter = (data.get('admin_group_filter') if admin else None) or user_data['group_lang']
+    faculty_filter = (data.get('admin_faculty_filter') if admin else None) or user_data['faculty']
+
+    await send_content_by_tag(
+        chat_id=message.chat.id,
+        tag=final_tag,
+        course_filter_value=course,
+        user_group=group_filter,
+        user_faculty=faculty_filter,
+    )
+
+    if admin:
+        await state.update_data(
+            admin_course_filter=course,
+            admin_faculty_filter=faculty_filter,
+            admin_group_filter=group_filter,
+        )
+        await message.answer(
+            f"<b>АДМИН-ПАНЕЛЬ:</b> Управление <b>#{final_tag}</b>\n"
+            f"({FACULTIES.get(faculty_filter, faculty_filter)}, {course} курс, {GROUPS.get(group_filter, group_filter)})",
+            reply_markup=get_admin_menu(final_tag))
+
+    await message.answer("Выберите следующий раздел:",
+                         reply_markup=get_reply_final_dif_keyboard(course))
 
 
 # -------------------- Личный кабинет --------------------
@@ -2955,7 +3149,7 @@ async def admin_menu_root(callback: types.CallbackQuery):
 @dp.callback_query(F.data.startswith("admsec__"), ADMIN_ONLY)
 async def admin_menu_section(callback: types.CallbackQuery):
     section = callback.data.split("__", 1)[1]
-    if section not in ("exam", "mat", "sum"):
+    if section not in ("exam", "mat", "sum", "dif"):
         return await callback.answer()
     if section == "mat":
         await safe_edit_text(callback.message, "🛠️ <b>АДМИН-ПАНЕЛЬ (Материалы):</b> Выберите язык.",
@@ -3706,7 +3900,7 @@ async def cmd_admin_help(message: types.Message):
 - <code>/backup_db</code> — выгрузить резервную копию всей базы PostgreSQL в JSON-файл.
 
 <b>📁 Загрузка через Telegram:</b>
-- Перейдите в "📚 Экзамен", "📋 Итог" или "📂 Материалы" (или <code>/admin_menu</code>) → выберите факультет, язык, курс и предмет → нажмите <b>➕ Загрузить через ТГ</b>.
+- Перейдите в "📚 Экзамен", "📋 Итог", "📝 ДИФ" или "📂 Материалы" (или <code>/admin_menu</code>) → выберите факультет, язык, курс и предмет → нажмите <b>➕ Загрузить через ТГ</b>.
 
 <b>📢 Рассылка:</b>
 - Кнопка "📢 Рассылка" или <code>/broadcast</code> (по факультетам, языкам и курсам)
@@ -3835,11 +4029,13 @@ async def process_admin_reply(message: types.Message, state: FSMContext):
 @dp.message(StateFilter(
     ExamStates.waiting_for_subject,
     SummaryStates.waiting_for_section,
+    DifStates.waiting_for_section,
     MaterialsStates.waiting_for_material_type,
     MaterialsStates.waiting_for_subject,
     AdminStates.waiting_for_materials_type,
     AdminStates.waiting_for_materials_course,
     AdminStates.waiting_for_summary_course,
+    AdminStates.waiting_for_dif_course,
     AdminStates.waiting_for_broadcast_confirm,
     AdminStates.waiting_for_restore_file,
     AdminReplyStates.waiting_for_reply_message,
