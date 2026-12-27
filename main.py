@@ -188,6 +188,8 @@ SUMMARY_SECTIONS = 4
 # Раздел «ДИФ»: те же курсы 1–3, но только 2 подраздела (ДИФ 1.1, ДИФ 1.2 ...)
 MAX_COURSE_FOR_DIF = 3
 DIF_SECTIONS = 2
+# Подразделы ДИФ: 1 -> зимний, 2 -> летний (теги dif{курс}.1 / dif{курс}.2)
+DIF_NAMES = {1: "зимний", 2: "летний"}
 MAT_PREFIX = "mat"
 
 # Базовый список предметов по курсам (используется по умолчанию, если в БД ещё нет предметов с Google Диска).
@@ -964,6 +966,10 @@ class GoogleDriveManager:
         for sec in range(1, DIF_SECTIONS + 1):
             if norm in {str(sec), f"диф {sec}", f"диф{sec}", f"dif {sec}", f"dif{sec}"}:
                 return sec
+            if sec == 1 and re.search(r"зимн|winter", norm):
+                return 1
+            if sec == 2 and re.search(r"летн|summer", norm):
+                return 2
             if re.search(rf"(?:диф|dif|раздел)\s*[-_№#]?\s*0?{sec}(?![.\d])", norm):
                 return sec
         return None
@@ -1357,7 +1363,7 @@ class GoogleDriveManager:
                             self._ensure_folder_sync(service, c_id, f"{course}-k-{fac_short}-{g_key}")
                         created_ops += 1
 
-        # 1b. ДИФ -> ДИФ 1..2 -> 1..3-kurs -> 1-k-farm-ru и т.д.
+        # 1b. ДИФ -> ДИФ зимний / ДИФ летний -> 1..3-kurs -> 1-k-farm-ru и т.д.
         dif_id = self._ensure_folder_sync(service, self.root_folder_id, "диф", ["Диф", "ДИФ", "📝 ДИФ"])
         existing_difs = self._list_children_sync(dif_id, folders_only=True, service=service)
         for sec in range(1, DIF_SECTIONS + 1):
@@ -1367,7 +1373,7 @@ class GoogleDriveManager:
                     d_id = df["id"]
                     break
             if not d_id:
-                d_id = self._ensure_folder_sync(service, dif_id, f"ДИФ {sec}")
+                d_id = self._ensure_folder_sync(service, dif_id, f"ДИФ {DIF_NAMES[sec]}")
             for course in range(1, MAX_COURSE_FOR_DIF + 1):
                 c_id = self._find_course_folder_in_sync(d_id, course, service=service)
                 if not c_id:
@@ -1786,7 +1792,7 @@ def get_reply_dif_course_keyboard(user_course: int, user_id: int):
 def get_reply_final_dif_keyboard(course_num: int):
     builder = ReplyKeyboardBuilder()
     for i in range(1, DIF_SECTIONS + 1):
-        builder.button(text=f"ДИФ {course_num}.{i}")
+        builder.button(text=f"ДИФ {DIF_NAMES[i]} ({course_num} курс)")
     builder.button(text="🔙 Главное меню")
     builder.adjust(DIF_SECTIONS, 1)
     return builder.as_markup(resize_keyboard=True)
@@ -1870,7 +1876,7 @@ async def kb_admin_tags(section: str, faculty: str, group_lang: str, course: int
     elif section == "sum":
         items = [(f"summary{course}.{i}", f"Итог {course}.{i}") for i in range(1, SUMMARY_SECTIONS + 1)]
     elif section == "dif":
-        items = [(f"dif{course}.{i}", f"ДИФ {course}.{i}") for i in range(1, DIF_SECTIONS + 1)]
+        items = [(f"dif{course}.{i}", f"ДИФ {DIF_NAMES[i]}") for i in range(1, DIF_SECTIONS + 1)]
     buttons = [
         InlineKeyboardButton(text=name, callback_data=f"select_admin_tag__{faculty}__{group_lang}__{course}__{tag}")
         for tag, name in items
@@ -2732,7 +2738,7 @@ async def dif_menu(message: types.Message, state: FSMContext):
         await state.set_state(DifStates.waiting_for_section)
         return await message.answer(
             f"📝 <b>ДИФ</b> ({fac_title}, <b>{user_course}-й курс</b>).\n"
-            f"Выберите раздел ДИФ (1–{DIF_SECTIONS}):",
+            f"Выберите: зимний или летний ДИФ:",
             reply_markup=get_reply_final_dif_keyboard(user_course))
 
     # Для админа: факультет -> язык -> курс
@@ -2760,11 +2766,11 @@ async def process_dif_course_selection(message: types.Message, state: FSMContext
     await state.set_state(DifStates.waiting_for_section)
 
     await message.answer(
-        f"✅ Выбран <b>{course_num}-й курс</b>. Теперь выберите раздел ДИФ (1-{DIF_SECTIONS}):",
+        f"✅ Выбран <b>{course_num}-й курс</b>. Теперь выберите: зимний или летний ДИФ:",
         reply_markup=get_reply_final_dif_keyboard(course_num))
 
 
-@dp.message(F.text.regexp(r"^ДИФ \d+\.\d+$"))
+@dp.message(F.text.regexp(r"^ДИФ (?:зимний|летний) \(\d+ курс\)$"))
 async def final_dif_handler(message: types.Message, state: FSMContext):
     user_id = message.from_user.id
     user_data = await db.get_user(user_id)
@@ -2772,7 +2778,8 @@ async def final_dif_handler(message: types.Message, state: FSMContext):
         return await message.answer("Пожалуйста, завершите регистрацию через /start")
 
     admin = is_admin(user_id)
-    course, section = (int(x) for x in message.text.split(" ")[1].split("."))
+    course = int(re.search(r"\((\d+) курс\)", message.text).group(1))
+    section = 1 if "зимний" in message.text else 2
 
     if course > MAX_COURSE_FOR_DIF or not 1 <= section <= DIF_SECTIONS:
         return await message.answer("❌ Этот раздел ДИФ не существует или неактивен.")
