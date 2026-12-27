@@ -34,7 +34,7 @@ export default function StartSheet({ id, title, canSend = true, onClose }: { id:
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "100%", maxWidth: 720, minWidth: 0, overflow: "hidden", background: "var(--bg)", borderRadius: "24px 24px 0 0",
+          width: "100%", maxWidth: 720, minWidth: 0, maxHeight: "calc(100dvh - 24px)", overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", background: "var(--bg)", borderRadius: "24px 24px 0 0",
           padding: "20px 16px calc(20px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(0,0,0,.35)",
         }}
       >

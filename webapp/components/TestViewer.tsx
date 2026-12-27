@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useState } from "react";
 import type { Question } from "@/lib/testparser";
+import FastScroll from "./FastScroll";
 import { IconHeart } from "./icons";
 
 /** Просмотр теста: все вопросы по порядку файла, правильные ответы подсвечены. */
@@ -54,13 +55,14 @@ export default function TestViewer({ id, title, questions }: { id: number; title
       {questions.map((q, i) =>
         onlyFav && !fav.has(q.q) ? null : <Item key={i} n={i + 1} q={q} fav={fav.has(q.q)} toggle={toggle} />,
       )}
+      <FastScroll selector=".vq" count={onlyFav ? favCount : questions.length} />
     </main>
   );
 }
 
 const Item = memo(function Item({ n, q, fav, toggle }: { n: number; q: Question; fav: boolean; toggle: (q: string) => void }) {
   return (
-    <section className="vq">
+    <section className="vq" data-n={n}>
       <div className="vq-head">
         <div className="vq-q"><span className="vq-n">#{n}</span> {q.q.replace(/^\d{1,4}[.)]\s+/, "")}</div>
         <button
